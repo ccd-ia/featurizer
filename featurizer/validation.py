@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterable, List, Optional, Set
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 import yaml
 from loguru import logger
@@ -16,6 +16,9 @@ from .primitives import (
     GRAPH_RELATIONSHIP_FAMILIES,
     SPATIAL_FEATURE_FAMILIES,
 )
+
+# `aggregations: all` selects every registered aggregation (issue #101).
+ALL_PRIMITIVES = "all"
 
 
 @dataclass
@@ -52,10 +55,16 @@ class ValidationWarning:
 
 @dataclass
 class ValidationResult:
-    """Result of configuration validation."""
+    """Result of configuration validation.
+
+    ``n_columns`` is the number of feature columns the planner yields for a
+    valid config, or ``None`` when the config was not planned (it has errors,
+    planning it would need a database, or the planner raised).
+    """
 
     errors: List[ValidationError] = field(default_factory=list)
     warnings: List[ValidationWarning] = field(default_factory=list)
+    n_columns: Optional[int] = None
 
     @property
     def is_valid(self) -> bool:
@@ -698,7 +707,9 @@ class ConfigValidator:
         `transformations: []` passes features through unchanged (identical
         output to `transformations: [identity]`). When present the value must
         be a list of registered primitive names; unknown names get a
-        "Did you mean?" suggestion from the registry.
+        "Did you mean?" suggestion from the registry. `aggregations: all`
+        (the string) selects every registered aggregation (issue #101);
+        `transformations` has no such spelling.
         """
         from .primitives.utils import list_aggregations, list_transformations
 
@@ -710,13 +721,29 @@ class ConfigValidator:
             value = config.get(key)
             if value is None:
                 continue
+            if value == ALL_PRIMITIVES:
+                if key == "aggregations":
+                    continue
+                self.errors.append(
+                    ValidationError(
+                        message="'all' is accepted for 'aggregations' only: "
+                        "every transformer is applied to every variable and "
+                        "every aggregate, and some need an argument",
+                        location=key,
+                        suggestion=f"List the transformers: {key}: [identity, lag_1]",
+                    )
+                )
+                continue
             if not isinstance(value, list):
+                example = f"Example: {key}: [sum, mean]"
+                if key == "aggregations":
+                    example += ", or aggregations: all for every one"
                 self.errors.append(
                     ValidationError(
                         message=f"'{key}' must be a list of primitive names "
                         f"(got: {type(value).__name__})",
                         location=key,
-                        suggestion=f"Example: {key}: [sum, mean]",
+                        suggestion=example,
                     )
                 )
                 continue
@@ -1520,7 +1547,7 @@ def validate_config(config_path: str, mode: str = "strict") -> ValidationResult:
     validator = ConfigValidator(mode=mode)
     result = validator.validate(config)
     if result.is_valid:
-        warning = _empty_matrix_warning(config_path, config)
+        result.n_columns, warning = _plan_check(config_path, config)
         if warning is not None:
             result.warnings.append(warning)
     return result
@@ -1549,10 +1576,10 @@ def _needs_database_to_plan(config: Dict[str, Any]) -> bool:
     return False
 
 
-def _empty_matrix_warning(
+def _plan_check(
     config_path: str, config: Dict[str, Any]
-) -> Optional[ValidationWarning]:
-    """Plan the config DB-free and warn when the matrix has no feature column.
+) -> Tuple[Optional[int], Optional[ValidationWarning]]:
+    """Plan the config DB-free: count its columns, warn when there are none.
 
     The planner decides which columns a config yields; this asks it rather
     than restating its rules. The planning pass never connects to a database
@@ -1565,18 +1592,19 @@ def _empty_matrix_warning(
         config: The parsed configuration, already validated without errors.
 
     Returns:
-        A warning naming the cause when the planned matrix has zero feature
-        columns, else ``None``.
+        The number of planned feature columns (``None`` when the config was not
+        planned), and a warning naming the cause when that number is zero.
     """
     if _needs_database_to_plan(config):
-        return None
+        return None, None
 
     from .featurizer import Featurizer
 
     try:
         featurizer = Featurizer(config_path, validate=False)
-        if featurizer.feature_manifest:
-            return None
+        n_columns = len(featurizer.feature_manifest)
+        if n_columns:
+            return n_columns, None
         target = featurizer.target
         skipped = (
             _timeline_skipped_transformers(
@@ -1593,7 +1621,7 @@ def _empty_matrix_warning(
         logger.opt(exception=True).debug(
             "empty-matrix check skipped: planning {} raised", config_path
         )
-        return None
+        return None, None
 
     if skipped:
         message = (
@@ -1610,7 +1638,7 @@ def _empty_matrix_warning(
             f"selects only the identifiers of '{target.alias}'. Check "
             f"'transformations', 'aggregations' and the relationships."
         )
-    return ValidationWarning(message=message, location="transformations")
+    return 0, ValidationWarning(message=message, location="transformations")
 
 
 def _timeline_skipped_transformers(
