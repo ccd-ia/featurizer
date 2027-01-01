@@ -1386,6 +1386,8 @@ def validate_command(args: argparse.Namespace) -> int:
 
         if result.is_valid:
             print(f"Configuration is valid: {args.config}")
+            if result.n_columns is not None:
+                print(f"Planned feature columns: {result.n_columns:,}")
             if result.warnings:
                 print(f"\nWarnings ({len(result.warnings)}):")
                 for w in result.warnings:

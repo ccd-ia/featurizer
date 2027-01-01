@@ -33,7 +33,7 @@ from .primitives.utils import (
     get_transformers,
 )
 from .sql import SQLRenderer
-from .validation import ConfigValidator
+from .validation import ALL_PRIMITIVES, ConfigValidator
 
 DEFAULT_AGGREGATIONS = (
     "count",
@@ -151,12 +151,15 @@ class Featurizer:
         # aggregation features, and `transformations: []` passes features
         # through unchanged — spelled as identity because the transform CTE
         # also feeds child aggregations, so a truly empty transformer set
-        # would drop every feature column. Unknown names raise in get_* (and
-        # are caught earlier with suggestions by the validator when
-        # validate=True).
+        # would drop every feature column. `aggregations: all` (the string)
+        # is the whole registry, custom aggregations included (issue #101).
+        # Unknown names raise in get_* (and are caught earlier with
+        # suggestions by the validator when validate=True).
         agg_names = config.get("aggregations")
         if agg_names is None:
             agg_names = DEFAULT_AGGREGATIONS
+        elif agg_names == ALL_PRIMITIVES:
+            agg_names = tuple(get_aggregations())
         tx_names = config.get("transformations")
         if tx_names is None:
             tx_names = DEFAULT_TRANSFORMATIONS
