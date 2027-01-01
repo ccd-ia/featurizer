@@ -455,13 +455,13 @@ where prev is not null                                       order by &lt;timeli
     </div>
 
     <div class="phase">
-      <h3><code class="status">[]</code> Phase 5: Complete and sign ADR-0020, open the PR</h3>
+      <h3><code class="status">[x]</code> Phase 5: Complete and sign ADR-0020, open the PR</h3>
       <p>The ADR gets its measured list and its numbers, the maintainer signs it, and the change goes up for review. The release (CHANGELOG, version, tag) is a separate release PR, per the protected-master rules.</p>
 
       <h4>1. Complete the ADR</h4>
       <ul class="checklist">
         <li><code class="status">[x]</code> Fill "moving cases" from the Phase 2 measured list, and "measured on" from the Phase 4 tables (moved cells, entities and columns per database, and NULL prevalence). Follow ADR-0016's three duties: a test that shows each value moved before and not after, a demonstration that nothing else moved (the render digest), and every moving primitive named for the release CHANGELOG.</li>
-        <li><code class="status">[]</code> Ask the maintainer to sign. Only then set <strong>Status: Accepted</strong> and the date. If the all-NULL dwell is refused at signing, see the [unresolved] Questionable.</li>
+        <li><code class="status">[x]</code> Ask the maintainer to sign. Only then set <strong>Status: Accepted</strong> and the date. If the all-NULL dwell is refused at signing, see the [unresolved] Questionable.</li>
       </ul>
 
       <h4>2. Skill and docs</h4>
@@ -472,15 +472,15 @@ where prev is not null                                       order by &lt;timeli
       <h4>3. Pull request</h4>
       <ul class="checklist">
         <li><code class="status">[x]</code> <code>git push -u origin fix/null-is-a-state</code>, then <code>gh pr create</code>. The body gives the rule, the moving primitives and cases, the hand examples before and after, the live-DB tables, the render-digest result, the red-green output, and <code>Closes #86</code>. Do not edit CHANGELOG.md, the version, <code>uv.lock</code> or workflows.</li>
-        <li><code class="status">[wip]</code> Eight green checks. Rebase-merge only on the maintainer's explicit word.</li>
+        <li><code class="status">[x]</code> Eight green checks. Rebase-merge only on the maintainer's explicit word.</li>
         <li><code class="status">[x]</code> Hand-off for the 1.5.0 release PR: CHANGELOG lines naming every primitive whose values move, and ADR-0020.</li>
       </ul>
 
       <h4>4. Testing Strategy</h4>
       <p>The CI matrix (Python 3.10–3.13 × PostgreSQL 14/16/17) is the final gate. The docs site must still generate and link-check.</p>
       <ul class="checklist">
-        <li><code class="status">[]</code> <code>uv run python site/gen.py</code>: no <code>extend ADR_THEMES</code> line, and the primitives reference count-parity test passes in <code>just test-fast</code>.</li>
-        <li><code class="status">[]</code> <code>gh pr checks &lt;PR&gt;</code>: 8 pass.</li>
+        <li><code class="status">[x]</code> <code>uv run python site/gen.py</code>: no <code>extend ADR_THEMES</code> line, and the primitives reference count-parity test passes in <code>just test-fast</code>.</li>
+        <li><code class="status">[x]</code> <code>gh pr checks &lt;PR&gt;</code>: 8 pass.</li>
       </ul>
       <div class="loop">
         🔁 <strong>Do not exit this phase until every box above is checked.</strong>
@@ -503,14 +503,14 @@ where prev is not null                                       order by &lt;timeli
     <h2>Validation Commands</h2>
     <p>Execute these commands to validate the entire plan is complete:</p>
     <ul class="checklist">
-      <li><code class="status">[]</code> <code>just fmt-check &amp;&amp; just lint &amp;&amp; just typecheck</code> — format, lint and basedpyright are clean.</li>
-      <li><code class="status">[]</code> <code>just test-fast</code> — DB-free tier, including the reference, the SQL-shape guard, the sweep-matrix closure and the docs count-parity.</li>
-      <li><code class="status">[]</code> <code>just db-up &amp;&amp; just test-integration</code> — integration tier, no xfail left for #86.</li>
-      <li><code class="status">[]</code> <code>PGOPTIONS="-c jit=off" DATABASE_URL=$(just --evaluate pg_url) uv run pytest -q -rxX tests/integration/test_null_state.py tests/integration/test_correlated_fallback_parity.py tests/integration/test_tied_timestamps.py tests/integration/test_future_row_aggregations.py</code> — the rule holds, the two paths agree, and no tie or future row moves anything.</li>
-      <li><code class="status">[]</code> The per-name render digest on master and on the branch differs only for the 11 sequence primitives.</li>
-      <li><code class="status">[]</code> <code>uv run python benchmarks/null_state_impact.py --diff &lt;db&gt;-before.json &lt;db&gt;-before.json</code> — control shows 0. The before/after diffs are recorded in ADR-0020.</li>
-      <li><code class="status">[]</code> <code>uv run python site/gen.py</code> — ADR-0020 filed under a theme.</li>
-      <li><code class="status">[]</code> <code>gh pr checks &lt;PR&gt;</code> — eight checks pass.</li>
+      <li><code class="status">[x]</code> <code>just fmt-check &amp;&amp; just lint &amp;&amp; just typecheck</code> — format, lint and basedpyright are clean.</li>
+      <li><code class="status">[x]</code> <code>just test-fast</code> — DB-free tier, including the reference, the SQL-shape guard, the sweep-matrix closure and the docs count-parity.</li>
+      <li><code class="status">[x]</code> <code>just db-up &amp;&amp; just test-integration</code> — integration tier, no xfail left for #86.</li>
+      <li><code class="status">[x]</code> <code>PGOPTIONS="-c jit=off" DATABASE_URL=$(just --evaluate pg_url) uv run pytest -q -rxX tests/integration/test_null_state.py tests/integration/test_correlated_fallback_parity.py tests/integration/test_tied_timestamps.py tests/integration/test_future_row_aggregations.py</code> — the rule holds, the two paths agree, and no tie or future row moves anything.</li>
+      <li><code class="status">[x]</code> The per-name render digest on master and on the branch differs only for the 11 sequence primitives.</li>
+      <li><code class="status">[x]</code> <code>uv run python benchmarks/null_state_impact.py --diff &lt;db&gt;-before.json &lt;db&gt;-before.json</code> — control shows 0. The before/after diffs are recorded in ADR-0020.</li>
+      <li><code class="status">[x]</code> <code>uv run python site/gen.py</code> — ADR-0020 filed under a theme.</li>
+      <li><code class="status">[x]</code> <code>gh pr checks &lt;PR&gt;</code> — eight checks pass.</li>
     </ul>
     <div class="loop">
       🔁 <strong>The plan is not complete until every box is checked and every command passes. If for some reason a step is not possible to complete, mark it with [f] and move on if possible.</strong>
